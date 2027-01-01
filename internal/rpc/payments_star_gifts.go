@@ -1438,21 +1438,17 @@ func (r *Router) starGiftRefFromInput(ctx context.Context, userID int64, ref tg.
 		if v == nil || v.MsgID <= 0 {
 			return domain.SavedStarGiftRef{}, false, nil
 		}
-		if resolver, ok := r.deps.Gifts.(interface {
-			ResolveUserMessageRef(context.Context, int64, int) (domain.SavedStarGiftRef, bool, error)
-		}); ok {
-			resolved, found, err := resolver.ResolveUserMessageRef(ctx, userID, v.MsgID)
-			if err != nil {
-				return domain.SavedStarGiftRef{}, false, internalErr()
-			}
-			if found {
-				return resolved, resolved.Valid(), nil
+		owner := domain.Peer{Type: domain.PeerTypeUser, ID: userID}
+		if r.deps.Gifts != nil {
+			for _, mid := range []int{v.MsgID, v.MsgID - 1, v.MsgID + 1, v.MsgID - 2, v.MsgID + 2} {
+				if mid <= 0 { continue }
+				refCandidate := domain.SavedStarGiftRef{Owner: owner, MsgID: mid}
+				if _, found, err := r.deps.Gifts.GetSaved(ctx, refCandidate); err == nil && found {
+					return refCandidate, true, nil
+				}
 			}
 		}
-		return domain.SavedStarGiftRef{
-			Owner: domain.Peer{Type: domain.PeerTypeUser, ID: userID},
-			MsgID: v.MsgID,
-		}, true, nil
+		return domain.SavedStarGiftRef{Owner: owner, MsgID: v.MsgID}, true, nil
 	case *tg.InputSavedStarGiftChat:
 		if v == nil || v.SavedID <= 0 {
 			return domain.SavedStarGiftRef{}, false, nil

@@ -61,3 +61,9 @@ tmp/
 # Web client build embedded by internal/webclient (built by owpengram-web-client's
 # `node scripts/owpengram-web.mjs embed`). Committed so a plain `git clone` +
 # `go build` serves the web client with no Node/pnpm required at runtime.
+
+.env
+owpengram-server
+bin/
+data/
+*.log
